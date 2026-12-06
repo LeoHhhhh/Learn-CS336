@@ -1,0 +1,6 @@
+# 云端已有 PyTorch 2.8.0+cu128 时可复用它，无需重新安装 CUDA PyTorch。
+torch>=2.8,<3.0
+numpy==2.3.2
+tokenizers==0.22.1
+psutil>=5.9
+pytest==9.0.2

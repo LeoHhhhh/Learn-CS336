@@ -1,0 +1,46 @@
+# Python 与本地环境
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 原始语料、预处理数据与训练权重
+/assignment1/TinyStories*.txt
+/assignment1/data/
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+checkpoints/
+
+# 训练输出、日志与上传压缩包
+logs/
+*.log
+/assignment1/generations/
+/assignment1/dist/
+*.tar
+*.tar.gz
+*.zip
+wandb/
+
+# 本机练习与临时记录，不属于本次作业源码
+/model.pt
+/playtorch.py
+/re.py
+/starter.py
+/tools.ipynb
+/torch.ipynb
+/torch_eg.py
+/timeseries_play/
+/assignment1/inst.txt
