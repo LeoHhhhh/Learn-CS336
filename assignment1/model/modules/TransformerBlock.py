@@ -19,14 +19,19 @@ class TransformerBlock(nn.Module):
         self.swiglu_ffn = SwiGLU_FFN(self.d_model, d_ffn=self.d_ffn, device=self.device, dtype=self.dtype)
 
 
-    def forward(self, x):
+    def forward(self, x, *, past_key_value=None, use_cache=False):
         # 带残差连接的 transformer block
         # 记录首次残差
         residual = x
         # RMSNorm + attn
-        x = self.attn_block(self.rms_bef_attn(x))
+        attn_input = self.rms_bef_attn(x)
+        attn_result = self.attn_block(attn_input, past_key_value=past_key_value, use_cache=use_cache)
+        if use_cache:
+            attn_output, cur_key_value = attn_result
+        else:
+            attn_output = attn_result
         # 残差连接
-        x += residual
+        x = residual + attn_output
 
         # 第二次残差
         residual = x
@@ -35,7 +40,10 @@ class TransformerBlock(nn.Module):
         # 残差连接
         x += residual
 
-        return x
+        if use_cache:
+            return x, cur_key_value
+        else:
+            return x
 
 
 if __name__ == "__main__":

@@ -79,11 +79,20 @@ class _Multiply(nn.Module):
         return x * self.factor
 
 
+class _IdentityAttention(nn.Module):
+    """仅用于无缓存的残差顺序测试，兼容 Attention 的关键字参数。"""
+
+    def forward(self, x, *, past_key_value=None, use_cache=False):
+        assert past_key_value is None, "此替代模块不读取历史 KV"
+        assert not use_cache, "此替代模块不生成 KV cache"
+        return x
+
+
 def test_pre_norm_and_residual_order_with_simple_modules():
     """用可手算的替代模块检查顺序：先得到 3x，再得到 12x。"""
     block = _make_block()
     block.rms_bef_attn = _Multiply(2)
-    block.attn_block = nn.Identity()
+    block.attn_block = _IdentityAttention()
     block.rms_bef_ffn = _Multiply(3)
     block.swiglu_ffn = nn.Identity()
     x = torch.arange(24, dtype=torch.float32).reshape(1, 3, 8)

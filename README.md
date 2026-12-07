@@ -11,7 +11,7 @@ CS336 学习记录与作业实现。目前包含 Assignment 1：从基础组件�
 - 文本预处理，以及支持温度、top-p 和贪心解码的自回归生成。
 - 组件与生成流程的 pytest 测试。
 
-分词器使用 Hugging Face `tokenizers` 的 BPE 实现。`GQA.py` 目前是预留的空文件；生成流程尚未实现 KV cache。
+分词器使用 Hugging Face `tokenizers` 的 BPE 实现。`GQA.py` 目前是预留的空文件；生成流程支持可选的每层独立 KV cache。
 
 ## 目录
 
@@ -47,7 +47,7 @@ python -m pytest -q
 
 云端已有 CUDA PyTorch 时，可使用 `python -m venv --system-site-packages .venv` 复用服务器环境，再安装其余依赖。
 
-测试使用小模型与临时数据，不需要下载完整语料或训练权重。最近一次本机测试为 **155 passed、2 skipped**；设备相关用例根据当前环境决定是否运行。详见 [测试说明](assignment1/tests/README.md)。
+测试使用小模型与临时数据，不需要下载完整语料或训练权重。最近一次本机测试为 **172 passed、2 skipped**；设备相关用例根据当前环境决定是否运行。详见 [测试说明](assignment1/tests/README.md)。
 
 ## 准备数据
 
@@ -112,7 +112,7 @@ python generate.py \
   --output generations/my_story.txt
 ```
 
-本机可将设备改为 `mps` 或 `cpu`。详细参数及生成原理见 [推理说明](assignment1/INFERENCE.md)。
+本机可将设备改为 `mps` 或 `cpu`。添加 `--kv-cache` 可启用 KV cache，`--no-kv-cache` 可显式关闭，默认关闭。详细参数及生成原理见 [推理说明](assignment1/INFERENCE.md)。
 
 ## 仓库收录范围
 

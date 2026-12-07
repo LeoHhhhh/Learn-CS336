@@ -30,22 +30,37 @@ cd Learn-CS336/assignment1
 
 - `--prompt`：换一个故事开头，如 `Lily found a small key under a tree. She decided to`。
 - `--max-new-tokens`：最多新生成多少个 token，不包括提示词；一个 token 不一定是一个单词。
+- `--kv-cache` / `--no-kv-cache`：启用 / 关闭每层独立的 KV cache，默认关闭。Python 调用使用 `generate_tokens(..., use_cache=True)` 或 `use_cache=False`。
 - `--temperature`：大于 0 时采样，较小的值倾向高概率词；设为 `0` 时每步选择概率最高的词，即贪心解码。
 - `--top-p`：保留概率从高到低、累计达到该值的候选集合，再从中采样；`1` 表示不做这一步筛选。
 - `--seed`：换种子可获得其他采样结果，相同设备和设置下便于复现。
 
 比较模型效果时固定几组提示词和生成参数，并检查多个样本；单条续写不能代表整体质量。
 
+运行结束后，stderr 会输出耗时和生成速度，stdout 仍只输出正文。格式示例（数值仅示意）：
+
+```text
+generation_time_s=2.0000; tokens_per_second=64.00; end_to_end_time_s=3.5000
+```
+
+- `generation_time_s`：生成循环的耗时，包含 prefill、逐 token 解码、采样和窗口重建，不包含模型加载、提示词分词及最终文本解码。
+- `tokens_per_second`：实际新增 token 数（含 EOS、不含 prompt）除以生成耗时，提前遇到 EOS 时按实际生成数计算。生成数为 0 时速度为 0。
+- `end_to_end_time_s`：从进入 `main()` 开始，到正文输出和可选文件保存结束，包含参数解析、模型与分词器加载、输入准备、生成和解码；不包含 Python 启动与模块导入。
+
+CUDA/MPS 会在生成计时前后同步设备，确保计入实际计算时间。当前没有额外预热，首次生成的初始化开销也计入生成耗时；比较 KV cache 开关时应固定设备、提示词和生成参数。
+
 ## 推理循环做了什么
 
 1. 用训练时同一个 `tokenizer.json` 把提示词编码为整数 ID，构成 `(1, S)` 输入。
 2. 模型输出 `(1, S, vocab_size)` logits，取最后一个位置的 logits 预测下一个 token。
-3. 选出一个 token，追加到输入末尾，再执行下一轮。
+3. 选出一个 token，追加到输入末尾，再执行下一轮。启用 KV cache 时保存各层返回的缓存，窗口内的后续轮次只输入最新 token，形状为 `(1, 1)`。
 4. 达到生成上限或生成故事结束符后，把完整 ID 序列解码为文字。
 
 推理使用 `model.eval()` 和 `torch.inference_mode()`，不计算梯度、不更新参数。模型内部仍使用因果掩码。
 
-目前没有 KV cache，每步重新计算当前上下文。超过训练上下文长度后，只输入最近 256 个 token，更早的内容不会参与该步预测。
+关闭 KV cache 时，每步重新计算当前上下文；启用时，首先对提示词执行 prefill，随后在窗口内增量解码。两种模式都只使用最近一个上下文窗口，当前云端模型的窗口长度为 256。
+
+为保持现有窗口行为，缓存填满后会清空历史缓存，用最新窗口重新 prefill，并将 RoPE 位置重新从 0 开始。仅删除最旧的 KV 无法复现重新计算窗口的结果。因此窗口填满后，每次滑动都需要重建缓存，长续写阶段的加速收益有限。
 
 ## checkpoint 与配置
 
